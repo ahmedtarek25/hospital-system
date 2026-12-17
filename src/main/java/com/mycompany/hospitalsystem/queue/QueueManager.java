@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 
 import com.mycompany.hospitalsystem.appointment.Appointment;
+import com.mycompany.hospitalsystem.appointment.AppointmentService;
 import com.mycompany.hospitalsystem.doctor.Doctor;
 import com.mycompany.hospitalsystem.fileManagement.Repository;
 
@@ -15,6 +16,7 @@ public class QueueManager {
     private QueuePolicy policy;
     private ArrayList<QueueObserver> observers;
     private Repository<ArrayList<QueueEntry>> repository;
+    private AppointmentService appointmentService;
 
     public QueueManager(QueuePolicy policy) {
         if (policy == null) {
@@ -30,6 +32,11 @@ public class QueueManager {
     }
 
     public QueueManager(QueuePolicy policy, Repository<ArrayList<QueueEntry>> repository) {
+        this(policy, repository, null);
+    }
+
+    public QueueManager(QueuePolicy policy, Repository<ArrayList<QueueEntry>> repository,
+            AppointmentService appointmentService) {
         if (policy == null) {
             throw new IllegalArgumentException("Queue policy cannot be null");
         }
@@ -38,6 +45,7 @@ public class QueueManager {
         }
         this.policy = policy;
         this.repository = repository;
+        this.appointmentService = appointmentService;
         initialize(policy);
     }
 
@@ -73,18 +81,17 @@ public class QueueManager {
             }
         }
         QueueEntry entry = new QueueEntry(priority,appointment);
+        if (appointmentService == null) {
+            appointment.checkIn();
+        } else {
+            appointmentService.checkIn(appointment);
+        }
+
         entries.add(entry);
         try {
             repository.writeData(entries);
         } catch (RuntimeException e) {
             entries.remove(entry);
-            throw e;
-        }
-        try {
-            appointment.checkIn();
-        } catch (RuntimeException e) {
-            entries.remove(entry);
-            repository.writeData(entries);
             throw e;
         }
         notifyObservers();

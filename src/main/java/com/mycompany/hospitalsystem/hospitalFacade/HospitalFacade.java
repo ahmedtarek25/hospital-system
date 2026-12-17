@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 import com.mycompany.hospitalsystem.appointment.Appointment;
 import com.mycompany.hospitalsystem.appointment.AppointmentService;
@@ -31,7 +32,8 @@ public class HospitalFacade {
                         Repository<ArrayList<Department>> departmentRepository,
                         AppointmentService appointmentService){
 
-    if (userRepository == null || patientRepository == null || appointmentService == null) {
+    if (userRepository == null || patientRepository == null
+            || departmentRepository == null || appointmentService == null) {
             throw new IllegalArgumentException(
                 "Hospital services and repositories can't be null"
             );
@@ -190,6 +192,46 @@ public class HospitalFacade {
     return results;
   }
 
+  public synchronized void changePatient(String patientId, Consumer<Patient> change) {
+    Patient patient = findPatientById(patientId);
+    if (patient == null) {
+      throw new IllegalArgumentException("Patient doesn't exist");
+    }
+    if (change == null) {
+      throw new IllegalArgumentException("Change can't be null");
+    }
+    change.accept(patient);
+    patientRepository.writeData(patients);
+  }
+
+  public synchronized void changeDoctor(String doctorId, Consumer<Doctor> change) {
+    if (doctorId == null || change == null) {
+      throw new IllegalArgumentException("Doctor ID and change are required");
+    }
+    for (User user : users) {
+      if (user instanceof Doctor && user.getId().equals(doctorId)) {
+        change.accept((Doctor) user);
+        userRepository.writeData(users);
+        return;
+      }
+    }
+    throw new IllegalArgumentException("Doctor doesn't exist");
+  }
+
+  public synchronized List<Department> getDepartments() {
+    return new ArrayList<>(departments);
+  }
+
+  public synchronized void changeDepartment(Department department,
+          Consumer<Department> change) {
+    if (department == null || change == null || !departments.contains(department)) {
+      throw new IllegalArgumentException("Registered department and change are required");
+    }
+    change.accept(department);
+    departmentRepository.writeData(departments);
+    userRepository.writeData(users);
+  }
+
   public synchronized void updatePatient(String patientId,String name,
                                           String phone,String address,String emergencyContact) {
 
@@ -259,6 +301,22 @@ public class HospitalFacade {
   public void cancelAppointment(Appointment appointment) {
 
     appointmentService.cancelAppointment(appointment);
+  }
+
+  public void checkInAppointment(Appointment appointment) {
+    appointmentService.checkIn(appointment);
+  }
+
+  public void startAppointment(Appointment appointment) {
+    appointmentService.start(appointment);
+  }
+
+  public void completeAppointment(Appointment appointment) {
+    appointmentService.complete(appointment);
+  }
+
+  public void markAppointmentNoShow(Appointment appointment) {
+    appointmentService.markNoShow(appointment);
   }
 
   public List<LocalDateTime> availableSlots(Doctor doctor,LocalDate date) {
