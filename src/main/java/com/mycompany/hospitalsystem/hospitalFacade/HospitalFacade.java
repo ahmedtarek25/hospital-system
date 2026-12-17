@@ -8,6 +8,7 @@ import java.util.Objects;
 
 import com.mycompany.hospitalsystem.appointment.Appointment;
 import com.mycompany.hospitalsystem.appointment.AppointmentService;
+import com.mycompany.hospitalsystem.doctor.Department;
 import com.mycompany.hospitalsystem.doctor.Doctor;
 import com.mycompany.hospitalsystem.fileManagement.Repository;
 import com.mycompany.hospitalsystem.patient.Patient;
@@ -17,14 +18,17 @@ public class HospitalFacade {
 
   private final Repository<ArrayList<User>> userRepository;
   private final Repository<ArrayList<Patient>> patientRepository;
+  private final Repository<ArrayList<Department>> departmentRepository;
 
   private final AppointmentService appointmentService;
 
   private ArrayList<User> users;
   private ArrayList<Patient> patients;
+  private ArrayList<Department> departments;
 
   public HospitalFacade(Repository<ArrayList<User>> userRepository ,
                         Repository<ArrayList<Patient>> patientRepository,
+                        Repository<ArrayList<Department>> departmentRepository,
                         AppointmentService appointmentService){
 
     if (userRepository == null || patientRepository == null || appointmentService == null) {
@@ -35,6 +39,7 @@ public class HospitalFacade {
 
     this.userRepository = userRepository;
     this.patientRepository = patientRepository;
+    this.departmentRepository = departmentRepository;
     this.appointmentService = appointmentService;
 
     users = userRepository.getData();
@@ -47,6 +52,12 @@ public class HospitalFacade {
     if (patients == null) {
       patients = new ArrayList<>();
       patientRepository.writeData(patients);
+    }
+
+    departments = departmentRepository.getData();
+    if (departments == null) {
+      departments = new ArrayList<>();
+      departmentRepository.writeData(departments);
     }
   }
 
@@ -98,6 +109,40 @@ public class HospitalFacade {
 
     return user;
 }
+
+  public synchronized void deleteUser(User user) {
+    if (user == null) {
+        throw new IllegalArgumentException("User can't be null");
+    }
+
+    if (!users.remove(user)) {
+        throw new IllegalArgumentException("User not found");
+    }
+
+    try {
+        userRepository.writeData(users);
+    } catch (RuntimeException e) {
+        users.add(user);
+        throw e;
+    }
+  }
+
+  public synchronized Department registerDepartment(String name) {
+    if (name == null || name.isBlank()) {
+        throw new IllegalArgumentException("Department name can't be empty");
+    }
+
+    Department department = new Department(name);
+    departments.add(department);
+    try {
+        departmentRepository.writeData(departments);
+    } catch (RuntimeException e) {
+        departments.remove(department);
+        throw e;
+    }
+
+    return department;
+  } 
 
   public synchronized Patient registerPatient(String name,String phone,String address,
                                               LocalDate dateOfBirth,String emergencyContact) {

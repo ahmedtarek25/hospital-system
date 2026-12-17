@@ -1,5 +1,8 @@
 package com.mycompany.hospitalsystem.doctor;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 import com.mycompany.hospitalsystem.userManagement.User;
 
 public class Doctor extends User{
@@ -72,14 +75,7 @@ public class Doctor extends User{
     {
       throw new IllegalArgumentException("Department can't be null");
     }
-    if(this.department != department)
-    {
-      department.addDoctor(this);
-    }
-  }
-  void updateDepartment(Department department)
-  {
-    this.department=department;
+    this.department = department;
   }
 
   public void addSchedule(Schedule schedule)
