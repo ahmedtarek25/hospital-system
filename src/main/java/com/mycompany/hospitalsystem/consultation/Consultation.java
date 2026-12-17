@@ -4,10 +4,10 @@ import com.mycompany.hospitalsystem.doctor.Doctor;
 import com.mycompany.hospitalsystem.pharmacy.Prescription;
 
 import java.io.Serializable;
+import java.util.UUID;
 
 public class Consultation implements Serializable{
 
-  private static int id=1;
   private String consultationId;
   private String symptoms;
   private VitalSigns vitalSigns;
@@ -29,8 +29,7 @@ public class Consultation implements Serializable{
       throw new IllegalArgumentException("Doctor cannot be null");
     }
 
-    this.consultationId = "C" + id;
-    id++;
+    this.consultationId = "C-" + UUID.randomUUID();
     this.symptoms = symptoms.trim();
     this.vitalSigns = vitalSigns;
     this.doctor = doctor;

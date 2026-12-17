@@ -1,14 +1,17 @@
-package com.mycompany.hospitalsystem;
+package com.mycompany.hospitalsystem.hospitalFacade;
 
-import com.mycompany.hospitalsystem.userManagement.User;
-import com.mycompany.hospitalsystem.fileManagement.Repository;
-import com.mycompany.hospitalsystem.patient.Patient;
-import com.mycompany.hospitalsystem.doctor.Doctor;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
 import com.mycompany.hospitalsystem.appointment.Appointment;
 import com.mycompany.hospitalsystem.appointment.AppointmentService;
-
-import java.time.*;
-import java.util.*;
+import com.mycompany.hospitalsystem.doctor.Doctor;
+import com.mycompany.hospitalsystem.fileManagement.Repository;
+import com.mycompany.hospitalsystem.patient.Patient;
+import com.mycompany.hospitalsystem.userManagement.User;
 
 public class HospitalFacade {
 
@@ -62,6 +65,39 @@ public class HospitalFacade {
 
     throw new IllegalArgumentException("Invalid username or password");
   }
+
+  public synchronized User registerUser(User user) {
+    if (user == null) {
+        throw new IllegalArgumentException("User can't be null");
+    }
+
+    if (user.getUsername() == null || user.getUsername().isBlank()
+            || user.getPassword() == null || user.getPassword().isBlank()
+            || user.getFullName() == null || user.getFullName().isBlank()
+            || user.getId() == null || user.getId().isBlank()) {
+        throw new IllegalArgumentException("Invalid user information");
+    }
+
+    for (User existing : users) {
+        if (existing.getUsername().equalsIgnoreCase(user.getUsername())) {
+            throw new IllegalArgumentException("Username already exists");
+        }
+        if (Objects.equals(existing.getId(), user.getId())) {
+            throw new IllegalArgumentException("User ID already exists");
+        }
+    }
+
+    users.add(user);
+
+    try {
+        userRepository.writeData(users);
+    } catch (RuntimeException e) {
+        users.remove(user);
+        throw e;
+    }
+
+    return user;
+}
 
   public synchronized Patient registerPatient(String name,String phone,String address,
                                               LocalDate dateOfBirth,String emergencyContact) {
@@ -182,7 +218,7 @@ public class HospitalFacade {
 
   public List<LocalDateTime> availableSlots(Doctor doctor,LocalDate date) {
         return appointmentService.availableSlots(doctor, date);
-    }
+  }
 
 
   

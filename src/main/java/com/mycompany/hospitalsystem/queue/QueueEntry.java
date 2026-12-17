@@ -1,4 +1,4 @@
-package com.mycompany.hospitalsystem;
+package com.mycompany.hospitalsystem.queue;
 
 import com.mycompany.hospitalsystem.appointment.Appointment;
 
