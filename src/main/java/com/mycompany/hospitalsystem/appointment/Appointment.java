@@ -1,15 +1,15 @@
 package com.mycompany.hospitalsystem.appointment;
 
+import java.io.Serializable;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
 import com.mycompany.hospitalsystem.doctor.Doctor;
 import com.mycompany.hospitalsystem.patient.Patient;
 
-import java.io.Serializable;
-import java.time.LocalDateTime;
-
 
 public class Appointment implements Serializable{
-   
-  private static int id = 1;
+
   private String appointmentId;
   private LocalDateTime slot;
   private AppointmentState state;
@@ -17,8 +17,6 @@ public class Appointment implements Serializable{
   private Doctor doctor;
 
   public Appointment(Doctor doctor,Patient patient, LocalDateTime slot) {
-    this.appointmentId = "A" + id;
-    id++; 
     if(patient == null){
       throw new IllegalArgumentException("Patient cannot be null");
     }
@@ -30,7 +28,11 @@ public class Appointment implements Serializable{
     if(slot == null){
       throw new IllegalArgumentException("Appointment slot cannot be null");
     }
+    this.appointmentId = "A-" + UUID.randomUUID();
     state = new BookedState();
+    this.patient = patient;
+    this.doctor = doctor;
+    this.slot = slot;
   }
 
   public String getAppointmentId() {

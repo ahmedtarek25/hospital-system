@@ -1,3 +1,7 @@
+package com.mycompany.hospitalsystem.pharmacy;
+import com.mycompany.hospitalsystem.fileManagement.Repository;
+
+import java.io.File;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -5,16 +9,35 @@ import java.util.List;
 import java.util.Map;
 
 public class PharmacyService {
+    private static final String FILE_NAME = "pharmacy-data/pharmacy.dat";
+
     private LinkedHashMap<String, Medication> medications;
     private LinkedHashMap<String, Prescription> prescriptions;
-    private PharmacyDataStore dataStore;
+    private Repository<SaveData> repository;
 
     public PharmacyService() {
+        File file = new File(FILE_NAME);
+        File folder = file.getParentFile();
+        if (folder != null && !folder.exists() && !folder.mkdirs()) {
+            throw new RuntimeException("Could not create pharmacy data directory");
+        }
+        this.repository = new Repository<>(FILE_NAME);
+        initialize();
+    }
+
+    public PharmacyService(Repository<SaveData> repository) {
+        if (repository == null) {
+            throw new IllegalArgumentException("Repository can't be null");
+        }
+        this.repository = repository;
+        initialize();
+    }
+
+    private void initialize() {
         medications = new LinkedHashMap<>();
         prescriptions = new LinkedHashMap<>();
-        dataStore = new PharmacyDataStore();
 
-        SaveData saved = dataStore.load();
+        SaveData saved = repository.getData();
         if (saved != null) {
             medications.putAll(saved.medications);
             prescriptions.putAll(saved.prescriptions);
@@ -120,7 +143,7 @@ public class PharmacyService {
     }
 
     private void save() {
-        dataStore.save(this);
+        repository.writeData(getSaveData());
     }
 
     synchronized SaveData getSaveData() {

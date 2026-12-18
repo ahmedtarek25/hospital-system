@@ -1,3 +1,4 @@
+package com.mycompany.hospitalsystem.pharmacy;
 import java.io.Serializable;
 
 public class PrescriptionItem implements Serializable {

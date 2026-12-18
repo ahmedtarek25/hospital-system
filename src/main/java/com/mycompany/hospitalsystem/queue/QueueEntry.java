@@ -1,9 +1,11 @@
-package com.mycompany.hospitalsystem;
+package com.mycompany.hospitalsystem.queue;
 
 import com.mycompany.hospitalsystem.appointment.Appointment;
+import java.io.Serializable;
 
-public class QueueEntry {
+public class QueueEntry implements Serializable {
 
+  private static final long serialVersionUID = 1L;
   private static int id = 1;
   private final String token;
   private final Priority priority;
@@ -46,5 +48,11 @@ void updateStatus(QueueStatus status) {
 
     this.status = status;
 }
+
+  static synchronized void setNextId(int nextId) {
+    if (nextId > id) {
+      id = nextId;
+    }
+  }
 
 }

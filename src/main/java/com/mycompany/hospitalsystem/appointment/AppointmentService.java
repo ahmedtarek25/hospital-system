@@ -10,6 +10,7 @@ import java.util.List;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.function.Consumer;
 
 public class AppointmentService {
 
@@ -158,14 +159,33 @@ public class AppointmentService {
     }
 
     public synchronized void cancelAppointment(Appointment appointment){
-      
-      if(appointment == null)
-        throw new IllegalArgumentException("Appointment can't be null");
+      changeState(appointment, Appointment::cancel);
+    }
 
-      if(!appointments.contains(appointment))
+    public synchronized void checkIn(Appointment appointment) {
+      changeState(appointment, Appointment::checkIn);
+    }
+
+    public synchronized void start(Appointment appointment) {
+      changeState(appointment, Appointment::start);
+    }
+
+    public synchronized void complete(Appointment appointment) {
+      changeState(appointment, Appointment::complete);
+    }
+
+    public synchronized void markNoShow(Appointment appointment) {
+      changeState(appointment, Appointment::markNoShow);
+    }
+
+    private void changeState(Appointment appointment, Consumer<Appointment> operation) {
+      if (appointment == null)
+        throw new IllegalArgumentException("Appointment can't be null");
+      if (!appointments.contains(appointment))
         throw new IllegalArgumentException("Appointment doesn't exist");
+
       AppointmentState oldState = appointment.getState();
-      appointment.cancel();
+      operation.accept(appointment);
       try {
         repository.writeData(appointments);
       } catch (RuntimeException e) {

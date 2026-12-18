@@ -1,3 +1,4 @@
+package com.mycompany.hospitalsystem.pharmacy;
 
 
 import java.io.Serializable;

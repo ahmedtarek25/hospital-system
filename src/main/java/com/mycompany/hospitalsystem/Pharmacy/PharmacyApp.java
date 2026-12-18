@@ -1,3 +1,4 @@
+package com.mycompany.hospitalsystem.pharmacy;
 
 import javax.swing.SwingUtilities;
 

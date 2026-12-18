@@ -1,6 +1,8 @@
 package com.mycompany.hospitalsystem.appointment;
 
-public interface AppointmentState {
+import java.io.Serializable;
+
+public interface AppointmentState extends Serializable {
 
   void checkIn(Appointment appointment);
   void start(Appointment appointment);

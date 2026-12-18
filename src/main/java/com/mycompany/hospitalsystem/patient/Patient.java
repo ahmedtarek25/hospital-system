@@ -1,10 +1,10 @@
 package com.mycompany.hospitalsystem.patient;
 import java.io.Serializable;
 import java.time.LocalDate;
+import java.util.UUID;
 
 public class Patient implements Serializable {
-  
-  private static int id = 1;
+
   private String patientId;
   private String name;
   private String phone;
@@ -16,8 +16,7 @@ public class Patient implements Serializable {
 
   public Patient(String name, String phone, String address, LocalDate dateOfBirth, String emergencyContact) {
 
-    this.patientId = "P" + id;
-    id++; 
+    this.patientId = "P-" + UUID.randomUUID();
     setName(name);
     setPhone(phone);
     setAddress(address);

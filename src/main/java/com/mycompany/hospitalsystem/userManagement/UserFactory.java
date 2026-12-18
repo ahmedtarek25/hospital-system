@@ -1,5 +1,8 @@
 package com.mycompany.hospitalsystem.userManagement;
 
+import com.mycompany.hospitalsystem.doctor.Department;
+import com.mycompany.hospitalsystem.doctor.Doctor;
+
 public class UserFactory {
 
     private UserFactory() {
@@ -23,13 +26,13 @@ public class UserFactory {
         }
     }
 
-    public static User createUser(String role, String username, String password, String fullName, String specialty, double consultationFee, Department department, Schedule schedule) {
+    public static User createUser(String role, String username, String password, String fullName, String specialty, double consultationFee, Department department) {
 
         if (!role.equalsIgnoreCase("doctor")) {
             throw new IllegalArgumentException("Invalid role: " + role);
         }
 
-        return new Doctor(username, password, fullName, specialty, consultationFee, department, schedule);
+        return new Doctor(username, password, fullName, specialty, consultationFee, department);
     }
     
 }
