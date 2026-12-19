@@ -1,3 +1,5 @@
 target/
 *.class
 pharmacy-data/
+billing-data/
+hospital-data/

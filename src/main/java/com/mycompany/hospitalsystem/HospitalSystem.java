@@ -4,6 +4,12 @@
 
 package com.mycompany.hospitalsystem;
 
+import java.nio.file.Path;
+import javax.swing.SwingUtilities;
+
+import com.mycompany.hospitalsystem.backend.hospitalFacade.HospitalFacade;
+import com.mycompany.hospitalsystem.gui.LoginFrame;
+
 /**
  *
  * @author LOQ
@@ -11,6 +17,7 @@ package com.mycompany.hospitalsystem;
 public class HospitalSystem {
 
     public static void main(String[] args) {
-        System.out.println("Hello World!");
+        HospitalFacade hospitalFacade = HospitalBootstrap.initialize(Path.of("hospital-data"));
+        SwingUtilities.invokeLater(() -> new LoginFrame(hospitalFacade).setVisible(true));
     }
 }
