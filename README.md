@@ -24,10 +24,10 @@ Change the default credentials before using the application with real or sensiti
 ## User roles
 
 - **Admin:** all panels, including user and doctor/department management.
-- **Receptionist:** overview, patients, appointments, and patient queue.
+- **Receptionist:** patients, appointments, and patient queue.
 - **Doctor:** the doctor's appointments and consultations.
-- **Pharmacist:** overview and pharmacy.
-- **Accountant:** overview, billing, and reports.
+- **Pharmacist:** pharmacy.
+- **Accountant:** billing and reports.
 
 ## Main features
 
@@ -40,6 +40,8 @@ Change the default credentials before using the application with real or sensiti
 - Generate invoices, apply discounts, record full or partial payments, and review balances.
 - Review role-appropriate dashboard metrics and reports for appointments, consultations, invoices, payments, and inventory.
 
+The Overview dashboard is available to administrators only.
+
 Medical test requests are not supported by the current application.
 
 ## Data storage
@@ -51,4 +53,20 @@ The application stores data in directories relative to its working directory:
 - `billing-data/` — invoices and payments.
 
 These directories are created and populated as the application runs. They are excluded from Git. Back up these directories to preserve application data; do not remove them unless you intend to reset the corresponding records.
+
+## Build and tests
+
+Build the project:
+
+```shell
+mvn package
+```
+
+Run the automated tests:
+
+```shell
+mvn test
+```
+
+Tests are under `src/test/java` and use JUnit Jupiter. They cover patient validation, appointment scheduling and booking concurrency, queue ordering and check-in transitions, prescription dispensing and stock limits, and invoice payments.
 

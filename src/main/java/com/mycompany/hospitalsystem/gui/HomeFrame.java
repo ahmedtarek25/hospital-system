@@ -5,7 +5,6 @@ import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -290,9 +289,9 @@ public final class HomeFrame extends JFrame {
         }
     }
 
-    private static List<String> panelsForRole(String role) {
+    static List<String> panelsForRole(String role) {
         if (role == null) {
-            return List.of("Overview");
+            throw new IllegalArgumentException("User role is required");
         }
         switch (role.toLowerCase(Locale.ROOT)) {
             case "admin":
@@ -300,15 +299,15 @@ public final class HomeFrame extends JFrame {
                         "Consultations", "Pharmacy", "Billing", "Reports",
                         "Doctors & Departments", "Users");
             case "receptionist":
-                return Arrays.asList("Overview", "Patients", "Appointments", "Patient Queue");
+                return Arrays.asList("Patients", "Appointments", "Patient Queue");
             case "doctor":
                 return Arrays.asList("Appointments", "Consultations");
             case "pharmacist":
-                return Arrays.asList("Overview", "Pharmacy");
+                return List.of("Pharmacy");
             case "accountant":
-                return Arrays.asList("Overview", "Billing", "Reports");
+                return Arrays.asList("Billing", "Reports");
             default:
-                return new ArrayList<>(Arrays.asList("Overview"));
+                throw new IllegalArgumentException("Unsupported user role: " + role);
         }
     }
 
