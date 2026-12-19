@@ -5,7 +5,6 @@ import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -41,6 +40,10 @@ public final class HomeFrame extends JFrame {
     private final JLabel pageTitle = new JLabel();
     private final JLabel pageSubtitle = new JLabel();
     private final Map<String, JButton> navigationButtons = new LinkedHashMap<>();
+    private DashboardPanel dashboardPanel;
+    private PharmacyPanel pharmacyPanel;
+    private BillingPanel billingPanel;
+    private ReportsPanel reportsPanel;
 
     public HomeFrame(HospitalFacade hospitalFacade, User user) {
         if (hospitalFacade == null || user == null) {
@@ -59,7 +62,7 @@ public final class HomeFrame extends JFrame {
         add(createSidebar(), BorderLayout.WEST);
         add(createMainArea(), BorderLayout.CENTER);
 
-        showPanel("Overview");
+        showPanel(visiblePanels.get(0));
         setLocationRelativeTo(null);
     }
 
@@ -136,13 +139,29 @@ public final class HomeFrame extends JFrame {
                             ? new PatientsPanel(hospitalFacade,
                                     user.getRole().equalsIgnoreCase("Admin")
                                             || user.getRole().equalsIgnoreCase("Receptionist"))
+                    : panel.equals("Appointments")
+                            ? new AppointmentsPanel(hospitalFacade, user)
+                    : panel.equals("Patient Queue")
+                            ? new PatientQueuePanel(hospitalFacade, user)
+                    : panel.equals("Consultations")
+                            ? new ConsultationsPanel(hospitalFacade, user)
+                    : panel.equals("Pharmacy")
+                            ? (pharmacyPanel = new PharmacyPanel(hospitalFacade))
+                    : panel.equals("Billing")
+                            ? (billingPanel = new BillingPanel(hospitalFacade))
                     : panel.equals("Users")
                             ? new UserManagementPanel(hospitalFacade)
                     : panel.equals("Doctors & Departments")
                             ? new DoctorsDepartmentsPanel(hospitalFacade)
+                    : panel.equals("Reports")
+                            ? (reportsPanel = new ReportsPanel(hospitalFacade, user))
                             : createModulePanel(panel);
-            panelCards.add(panel.equals("Patients") || panel.equals("Users")
-                    || panel.equals("Doctors & Departments")
+            panelCards.add(panel.equals("Patients") || panel.equals("Appointments")
+                    || panel.equals("Patient Queue") || panel.equals("Consultations")
+                    || panel.equals("Pharmacy") || panel.equals("Billing")
+                    || panel.equals("Users")
+                    || panel.equals("Doctors & Departments") || panel.equals("Overview")
+                    || panel.equals("Reports")
                     ? content : new JScrollPane(content), panel);
         }
         panelCards.setBackground(PAGE_BACKGROUND);
@@ -180,96 +199,8 @@ public final class HomeFrame extends JFrame {
     }
 
     private JPanel createOverviewPanel() {
-        JPanel overview = new JPanel();
-        overview.setBackground(PAGE_BACKGROUND);
-        overview.setLayout(new BoxLayout(overview, BoxLayout.Y_AXIS));
-
-        JPanel welcome = new JPanel(new BorderLayout(12, 8));
-        welcome.setBackground(Color.WHITE);
-        welcome.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(222, 230, 237)),
-                BorderFactory.createEmptyBorder(20, 22, 20, 22)));
-        JLabel welcomeText = new JLabel("<html><b>Welcome back, "
-                + escapeHtml(user.getFullName()) + "</b><br><span style='color:#71869a'>"
-                + "Choose a workspace below or from the sidebar to get started.</span></html>");
-        welcomeText.setForeground(TEXT_COLOR);
-        welcomeText.setFont(welcomeText.getFont().deriveFont(15f));
-        welcome.add(welcomeText, BorderLayout.CENTER);
-        overview.add(welcome);
-        overview.add(Box.createVerticalStrut(16));
-
-        JPanel summaryCards = new JPanel(new GridLayout(1, 3, 12, 0));
-        summaryCards.setOpaque(false);
-        summaryCards.add(createSummaryCard("YOUR ROLE", user.getRole(),
-                "Access is limited to your assigned workspaces."));
-        summaryCards.add(createSummaryCard("AVAILABLE PANELS",
-                Integer.toString(visiblePanels.size()), "Workspaces available for this account."));
-        summaryCards.add(createSummaryCard("SESSION", "Active",
-                "Signed in as " + user.getUsername() + "."));
-        overview.add(summaryCards);
-        overview.add(Box.createVerticalStrut(20));
-
-        JLabel sectionTitle = new JLabel("Your workspaces");
-        sectionTitle.setForeground(TEXT_COLOR);
-        sectionTitle.setFont(sectionTitle.getFont().deriveFont(Font.BOLD, 16f));
-        sectionTitle.setAlignmentX(LEFT_ALIGNMENT);
-        overview.add(sectionTitle);
-        overview.add(Box.createVerticalStrut(10));
-
-        JPanel shortcuts = new JPanel(new GridLayout(0, 2, 12, 12));
-        shortcuts.setOpaque(false);
-        for (String panel : visiblePanels) {
-            if (!panel.equals("Overview")) {
-                shortcuts.add(createShortcut(panel));
-            }
-        }
-        overview.add(shortcuts);
-        overview.add(Box.createVerticalStrut(16));
-        overview.setBorder(BorderFactory.createEmptyBorder(2, 2, 12, 2));
-        return overview;
-    }
-
-    private JPanel createSummaryCard(String heading, String value, String detail) {
-        JPanel card = new JPanel();
-        card.setBackground(Color.WHITE);
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(222, 230, 237)),
-                BorderFactory.createEmptyBorder(14, 16, 14, 16)));
-        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        JLabel headingLabel = new JLabel(heading);
-        headingLabel.setForeground(new Color(110, 132, 150));
-        headingLabel.setFont(headingLabel.getFont().deriveFont(Font.BOLD, 10f));
-        JLabel valueLabel = new JLabel(value);
-        valueLabel.setForeground(new Color(33, 75, 110));
-        valueLabel.setFont(valueLabel.getFont().deriveFont(Font.BOLD, 20f));
-        JLabel detailLabel = new JLabel(detail);
-        detailLabel.setForeground(new Color(123, 142, 158));
-        detailLabel.setFont(detailLabel.getFont().deriveFont(10f));
-        card.add(headingLabel);
-        card.add(Box.createVerticalStrut(8));
-        card.add(valueLabel);
-        card.add(Box.createVerticalStrut(4));
-        card.add(detailLabel);
-        return card;
-    }
-
-    private JPanel createShortcut(String panel) {
-        JPanel shortcut = new JPanel(new BorderLayout(8, 10));
-        shortcut.setBackground(Color.WHITE);
-        shortcut.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(222, 230, 237)),
-                BorderFactory.createEmptyBorder(15, 16, 15, 16)));
-        JLabel title = new JLabel(panel);
-        title.setForeground(TEXT_COLOR);
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 14f));
-        JLabel description = new JLabel("<html><body style='width:220px;color:#71869a'>"
-                + descriptionFor(panel) + "</body></html>");
-        JButton open = new JButton("Open");
-        open.addActionListener(event -> showPanel(panel));
-        shortcut.add(title, BorderLayout.NORTH);
-        shortcut.add(description, BorderLayout.CENTER);
-        shortcut.add(open, BorderLayout.EAST);
-        return shortcut;
+        dashboardPanel = new DashboardPanel(hospitalFacade, user);
+        return dashboardPanel;
     }
 
     private JPanel createModulePanel(String panel) {
@@ -338,6 +269,18 @@ public final class HomeFrame extends JFrame {
         pageSubtitle.setText(panel.equals("Overview")
                 ? "Hospital operations  |  " + user.getRole() + " workspace"
                 : descriptionFor(panel));
+        if (panel.equals("Pharmacy") && pharmacyPanel != null) {
+            pharmacyPanel.refreshTables();
+        }
+        if (panel.equals("Billing") && billingPanel != null) {
+            billingPanel.refreshTables();
+        }
+        if (panel.equals("Overview") && dashboardPanel != null) {
+            dashboardPanel.refreshDashboard();
+        }
+        if (panel.equals("Reports") && reportsPanel != null) {
+            reportsPanel.refreshReport();
+        }
         panelLayout.show(panelCards, panel);
 
         for (Map.Entry<String, JButton> entry : navigationButtons.entrySet()) {
@@ -359,8 +302,7 @@ public final class HomeFrame extends JFrame {
             case "receptionist":
                 return Arrays.asList("Overview", "Patients", "Appointments", "Patient Queue");
             case "doctor":
-                return Arrays.asList("Overview", "Patients", "Appointments",
-                        "Patient Queue", "Consultations");
+                return Arrays.asList("Appointments", "Consultations");
             case "pharmacist":
                 return Arrays.asList("Overview", "Pharmacy");
             case "accountant":

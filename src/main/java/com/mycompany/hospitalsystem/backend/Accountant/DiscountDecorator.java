@@ -4,7 +4,8 @@ public class DiscountDecorator implements Priced {
     private double discountPercent;
 
     public DiscountDecorator(Priced priced, double discountPercent) {
-        if (priced == null || discountPercent < 0 || discountPercent > 100) {
+        if (priced == null || !Double.isFinite(discountPercent)
+                || discountPercent < 0 || discountPercent > 100) {
             throw new IllegalArgumentException("Invalid discount");
         }
         this.priced = priced;

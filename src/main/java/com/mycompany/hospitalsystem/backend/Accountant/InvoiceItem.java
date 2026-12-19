@@ -9,7 +9,8 @@ public class InvoiceItem implements Serializable {
 
     public InvoiceItem(String description, int qty, double unitPrice) {
         if (description == null || description.trim().isEmpty()
-                || qty <= 0 || unitPrice < 0) {
+                || qty <= 0 || !Double.isFinite(unitPrice) || unitPrice < 0
+                || !Double.isFinite(qty * unitPrice)) {
             throw new IllegalArgumentException("Invalid invoice item");
         }
         this.description = description;

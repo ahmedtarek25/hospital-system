@@ -76,29 +76,120 @@ public class QueueManager {
             throw new IllegalArgumentException("Appointment cannot be null");
         }
         for (QueueEntry existing : entries) {
-            if (existing.getAppointment().equals(appointment)) {
+            if (existing.getAppointment().getAppointmentId()
+                    .equals(appointment.getAppointmentId())) {
                 throw new IllegalStateException("Appointment is already checked in");
             }
         }
         QueueEntry entry = new QueueEntry(priority,appointment);
-        if (appointmentService == null) {
-            appointment.checkIn();
-        } else {
-            appointmentService.checkIn(appointment);
-        }
-
         entries.add(entry);
         try {
             repository.writeData(entries);
+            if (appointmentService == null) {
+                appointment.checkIn();
+            } else {
+                appointmentService.checkIn(appointment);
+            }
         } catch (RuntimeException e) {
             entries.remove(entry);
+            try {
+                repository.writeData(entries);
+            } catch (RuntimeException rollbackException) {
+                e.addSuppressed(rollbackException);
+            }
             throw e;
         }
         notifyObservers();
         return entry;
     }
 
+    public synchronized void markNoResponse(Appointment appointment) {
+        QueueEntry entry = findEntry(appointment);
+        if (entry == null || entry.getStatus() != QueueStatus.CALLED) {
+            throw new IllegalStateException("Only a called patient can be marked no-response");
+        }
+
+        Appointment registeredAppointment = findRegisteredAppointment(entry);
+        QueueStatus oldStatus = entry.getStatus();
+        entry.updateStatus(QueueStatus.NO_RESPONSE);
+        try {
+            repository.writeData(entries);
+            if (appointmentService == null) {
+                registeredAppointment.markNoShow();
+            } else {
+                appointmentService.markNoShow(registeredAppointment);
+            }
+        } catch (RuntimeException e) {
+            entry.updateStatus(oldStatus);
+            try {
+                repository.writeData(entries);
+            } catch (RuntimeException rollbackException) {
+                e.addSuppressed(rollbackException);
+            }
+            throw e;
+        }
+        notifyObservers();
+    }
+
+    public synchronized void markServed(Appointment appointment) {
+        QueueEntry entry = findEntry(appointment);
+        if (entry == null) {
+            return;
+        }
+        if (entry.getStatus() != QueueStatus.CALLED) {
+            throw new IllegalStateException("Only a called patient can be marked served");
+        }
+
+        QueueStatus oldStatus = entry.getStatus();
+        entry.updateStatus(QueueStatus.SERVED);
+        try {
+            repository.writeData(entries);
+        } catch (RuntimeException e) {
+            entry.updateStatus(oldStatus);
+            throw e;
+        }
+        notifyObservers();
+    }
+
+    public synchronized QueueEntry getEntryForAppointment(String appointmentId) {
+        if (appointmentId == null || appointmentId.isBlank()) {
+            return null;
+        }
+        for (QueueEntry entry : entries) {
+            if (entry.getAppointment().getAppointmentId().equals(appointmentId)) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    private QueueEntry findEntry(Appointment appointment) {
+        if (appointment == null) {
+            throw new IllegalArgumentException("Appointment cannot be null");
+        }
+        return getEntryForAppointment(appointment.getAppointmentId());
+    }
+
+    private Appointment findRegisteredAppointment(QueueEntry entry) {
+        if (appointmentService == null) {
+            return entry.getAppointment();
+        }
+        for (Appointment registered : appointmentService.getAppointments()) {
+            if (registered.getAppointmentId().equals(
+                    entry.getAppointment().getAppointmentId())) {
+                return registered;
+            }
+        }
+        throw new IllegalStateException("The queue appointment is no longer registered");
+    }
+
     public synchronized QueueEntry callNext(Doctor doctor) {
+        if (doctor == null) {
+            throw new IllegalArgumentException("Doctor cannot be null");
+        }
+        if (!doctor.isActive()) {
+            throw new IllegalStateException("Inactive doctors cannot call the queue");
+        }
         QueueEntry entry = policy.selectNext(entries, doctor);
 
         if (entry != null) {
@@ -131,11 +222,16 @@ public class QueueManager {
         }
     }
 
-    public void changePolicy(QueuePolicy newPolicy) {
+    public synchronized void changePolicy(QueuePolicy newPolicy) {
         if (newPolicy == null) {
             throw new IllegalArgumentException("New policy cannot be null");
         }
         this.policy = newPolicy;
+        notifyObservers();
+    }
+
+    public synchronized QueuePolicy getPolicy() {
+        return policy;
     }
 
     public synchronized List<QueueEntry> getEntries() {

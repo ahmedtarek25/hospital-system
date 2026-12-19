@@ -251,5 +251,21 @@ public class AppointmentService {
         }
         return Collections.unmodifiableList(result);
     }
+
+    public synchronized List<Appointment> getAppointments() {
+        return Collections.unmodifiableList(new ArrayList<>(appointments));
+    }
+
+    public synchronized Appointment getAppointmentById(String appointmentId) {
+        if (appointmentId == null || appointmentId.isBlank()) {
+            return null;
+        }
+        for (Appointment appointment : appointments) {
+            if (appointment.getAppointmentId().equals(appointmentId)) {
+                return appointment;
+            }
+        }
+        return null;
+    }
   }
    

@@ -6,6 +6,8 @@ import java.util.List;
 
 import com.mycompany.hospitalsystem.backend.consultation.Consultation;
 import com.mycompany.hospitalsystem.backend.fileManagement.Repository;
+import com.mycompany.hospitalsystem.backend.pharmacy.Prescription;
+import com.mycompany.hospitalsystem.backend.pharmacy.PrescriptionItem;
 
 public class BillingService {
     private static final String FILE_NAME = "billing-data/invoices.dat";
@@ -54,14 +56,50 @@ public class BillingService {
     }
 
     public synchronized Invoice createInvoice(Consultation consultation) {
+        return createInvoice(consultation,
+                consultation == null ? null : consultation.getPrescription(),
+                Collections.emptyList(), 0);
+    }
+
+    public synchronized Invoice createInvoice(Consultation consultation, Prescription prescription,
+            List<InvoiceItem> additionalItems, double discountPercent) {
         if (consultation == null) {
             throw new IllegalArgumentException("Consultation is required");
         }
+        if (additionalItems == null) {
+            throw new IllegalArgumentException("Additional invoice items cannot be null");
+        }
+        for (Invoice existing : invoices) {
+            if (consultation.getConsultationId().equals(existing.getConsultationId())) {
+                throw new IllegalStateException("This consultation already has an invoice");
+            }
+        }
+        if (prescription != null
+                && (!consultation.getPatient().getPatientId().equals(
+                        prescription.getPatientId())
+                || !consultation.getDoctor().getId().equals(prescription.getDoctorId()))) {
+            throw new IllegalArgumentException(
+                    "Prescription does not belong to this consultation");
+        }
 
         String number = String.format("INV-%04d", nextInvoiceNumber);
-        Invoice invoice = new Invoice(number, consultation.getPatient());
+        Invoice invoice = new Invoice(number, consultation.getPatient(),
+                consultation.getConsultationId());
         invoice.addItem(new InvoiceItem("Consultation fee", 1,
                 consultation.getConsultationFee()));
+        if (prescription != null) {
+            for (PrescriptionItem item : prescription.getItems()) {
+                if (item.getDispensedQuantity() > 0) {
+                    invoice.addItem(new InvoiceItem("Medication: "
+                            + item.getMedication().getName(), item.getDispensedQuantity(),
+                            item.getMedication().getUnitPrice()));
+                }
+            }
+        }
+        for (InvoiceItem item : additionalItems) {
+            invoice.addItem(item);
+        }
+        invoice.setDiscountPercent(discountPercent);
         ArrayList<Invoice> updatedInvoices = new ArrayList<>(invoices);
         updatedInvoices.add(invoice);
         repository.writeData(updatedInvoices);
@@ -74,8 +112,16 @@ public class BillingService {
         if (invoice == null || !invoices.contains(invoice)) {
             throw new IllegalArgumentException("Invoice was not created by this billing service");
         }
+        double previousPaidAmount = invoice.getPaidAmount();
+        InvoiceStatus previousStatus = invoice.getStatus();
+        List<Payment> previousPayments = invoice.getPayments();
         invoice.pay(new Payment(amount, method));
-        repository.writeData(new ArrayList<>(invoices));
+        try {
+            repository.writeData(new ArrayList<>(invoices));
+        } catch (RuntimeException e) {
+            invoice.restorePaymentState(previousPaidAmount, previousStatus, previousPayments);
+            throw e;
+        }
     }
 
     public synchronized List<Invoice> getInvoices() {

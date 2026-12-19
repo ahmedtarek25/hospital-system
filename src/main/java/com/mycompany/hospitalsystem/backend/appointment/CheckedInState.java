@@ -24,7 +24,7 @@ public class CheckedInState implements AppointmentState{
 
   @Override
   public void markNoShow(Appointment appointment){
-    throw new IllegalStateException("Patient has already arrived");
+    appointment.setState(new NoShowState());
   }
   
 }

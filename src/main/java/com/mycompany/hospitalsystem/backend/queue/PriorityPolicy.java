@@ -15,7 +15,8 @@ public class PriorityPolicy implements QueuePolicy {
         for (QueueEntry entry : entries) {
 
             if (entry.getStatus() == QueueStatus.WAITING &&
-                entry.getPriority() == Priority.PRIORITY && entry.getAppointment().getDoctor().equals(doctor)) {
+                entry.getPriority() == Priority.PRIORITY
+                && entry.getAppointment().getDoctor().getId().equals(doctor.getId())) {
 
                 return entry;
             }
@@ -25,7 +26,8 @@ public class PriorityPolicy implements QueuePolicy {
         for (QueueEntry entry : entries) {
 
             if (entry.getStatus() == QueueStatus.WAITING &&
-                entry.getPriority() == Priority.NORMAL && entry.getAppointment().getDoctor().equals(doctor)) {
+                entry.getPriority() == Priority.NORMAL
+                && entry.getAppointment().getDoctor().getId().equals(doctor.getId())) {
 
                 return entry;
             }

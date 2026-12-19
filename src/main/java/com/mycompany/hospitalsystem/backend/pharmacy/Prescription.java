@@ -67,17 +67,18 @@ public class Prescription implements Serializable {
             return;
         }
 
-        int total = 0;
-        int dispensed = 0;
+        boolean anyDispensed = false;
+        boolean fullyDispensed = true;
 
         for (PrescriptionItem item : items) {
-            total += item.getQuantity();
-            dispensed += item.getDispensedQuantity();
+            int itemDispensed = item.getDispensedQuantity();
+            anyDispensed |= itemDispensed > 0;
+            fullyDispensed &= itemDispensed == item.getQuantity();
         }
 
-        if (dispensed == 0) {
+        if (!anyDispensed) {
             status = PrescriptionStatus.PENDING;
-        } else if (dispensed == total) {
+        } else if (fullyDispensed) {
             status = PrescriptionStatus.DISPENSED;
         } else {
             status = PrescriptionStatus.PARTIALLY_DISPENSED;
@@ -89,5 +90,12 @@ public class Prescription implements Serializable {
             throw new IllegalStateException("A dispensed prescription cannot be rejected");
         }
         status = PrescriptionStatus.REJECTED;
+    }
+
+    synchronized void restoreStatus(PrescriptionStatus status) {
+        if (status == null) {
+            throw new IllegalArgumentException("Invalid restorable prescription status");
+        }
+        this.status = status;
     }
 }

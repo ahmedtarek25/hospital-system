@@ -13,7 +13,8 @@ public class Medication implements Serializable {
 
     public Medication(String id, String name, int stock, int reorderLevel, double unitPrice) {
         if (id == null || id.trim().isEmpty() || name == null || name.trim().isEmpty()
-                || stock < 0 || reorderLevel < 0 || unitPrice < 0) {
+                || stock < 0 || reorderLevel < 0 || !Double.isFinite(unitPrice)
+                || unitPrice < 0) {
             throw new IllegalArgumentException("Invalid medication information");
         }
 
@@ -39,10 +40,17 @@ public class Medication implements Serializable {
     }
 
     public synchronized void addStock(int quantity) {
-        if (quantity <= 0) {
-            throw new IllegalArgumentException("Quantity must be greater than zero");
+        if (quantity <= 0 || quantity > Integer.MAX_VALUE - stock) {
+            throw new IllegalArgumentException("Stock quantity is invalid or exceeds the supported limit");
         }
         stock += quantity;
+    }
+
+    synchronized void restoreStock(int stock) {
+        if (stock < 0) {
+            throw new IllegalArgumentException("Stock cannot be negative");
+        }
+        this.stock = stock;
     }
 
     public synchronized boolean isLowStock() {

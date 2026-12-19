@@ -4,6 +4,8 @@ import java.io.Serializable;
 import java.util.UUID;
 
 public abstract class User implements Serializable {
+    private static final long serialVersionUID = 2589680563687700450L;
+
     private String id;
     private String username;
     private String password;

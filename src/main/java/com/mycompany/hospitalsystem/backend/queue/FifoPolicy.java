@@ -13,7 +13,8 @@ public class FifoPolicy implements QueuePolicy {
 
         for (QueueEntry entry : entries) {
 
-            if (entry.getStatus() == QueueStatus.WAITING && entry.getAppointment().getDoctor().equals(doctor))
+            if (entry.getStatus() == QueueStatus.WAITING
+                    && entry.getAppointment().getDoctor().getId().equals(doctor.getId()))
                 return entry;
         }
 

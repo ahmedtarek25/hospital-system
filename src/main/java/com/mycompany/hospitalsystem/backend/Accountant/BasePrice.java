@@ -3,7 +3,7 @@ public class BasePrice implements Priced {
     private double amount;
 
     public BasePrice(double amount) {
-        if (amount < 0) {
+        if (!Double.isFinite(amount) || amount < 0) {
             throw new IllegalArgumentException("Price cannot be negative");
         }
         this.amount = amount;

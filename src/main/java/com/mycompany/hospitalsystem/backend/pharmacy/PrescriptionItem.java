@@ -38,6 +38,20 @@ public class PrescriptionItem implements Serializable {
     public synchronized int getDispensedQuantity() { return dispensedQuantity; }
     public synchronized int getRemainingQuantity() { return quantity - dispensedQuantity; }
 
+    void useInventoryMedication(Medication medication) {
+        if (medication == null || !this.medication.getId().equals(medication.getId())) {
+            throw new IllegalArgumentException("Prescription medication does not match inventory");
+        }
+        this.medication = medication;
+    }
+
+    synchronized void restoreDispensedQuantity(int quantity) {
+        if (quantity < 0 || quantity > this.quantity) {
+            throw new IllegalArgumentException("Invalid dispensed quantity");
+        }
+        dispensedQuantity = quantity;
+    }
+
     public synchronized int dispenseAvailable() {
         int remaining = quantity - dispensedQuantity;
         int amount = Math.min(remaining, medication.getStock());

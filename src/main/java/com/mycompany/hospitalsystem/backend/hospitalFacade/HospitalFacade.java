@@ -10,8 +10,11 @@ import java.util.function.Consumer;
 
 import com.mycompany.hospitalsystem.backend.Accountant.BillingService;
 import com.mycompany.hospitalsystem.backend.Accountant.Invoice;
+import com.mycompany.hospitalsystem.backend.Accountant.InvoiceItem;
+import com.mycompany.hospitalsystem.backend.Accountant.Method;
 import com.mycompany.hospitalsystem.backend.appointment.Appointment;
 import com.mycompany.hospitalsystem.backend.appointment.AppointmentService;
+import com.mycompany.hospitalsystem.backend.appointment.InProgressState;
 import com.mycompany.hospitalsystem.backend.consultation.Consultation;
 import com.mycompany.hospitalsystem.backend.consultation.ConsultationService;
 import com.mycompany.hospitalsystem.backend.consultation.VitalSigns;
@@ -21,6 +24,14 @@ import com.mycompany.hospitalsystem.backend.doctor.Schedule;
 import com.mycompany.hospitalsystem.backend.fileManagement.Repository;
 import com.mycompany.hospitalsystem.backend.patient.Patient;
 import com.mycompany.hospitalsystem.backend.patient.PatientSearchField;
+import com.mycompany.hospitalsystem.backend.pharmacy.PharmacyService;
+import com.mycompany.hospitalsystem.backend.pharmacy.Prescription;
+import com.mycompany.hospitalsystem.backend.queue.Priority;
+import com.mycompany.hospitalsystem.backend.queue.QueueEntry;
+import com.mycompany.hospitalsystem.backend.queue.QueueManager;
+import com.mycompany.hospitalsystem.backend.queue.QueueObserver;
+import com.mycompany.hospitalsystem.backend.queue.QueuePolicy;
+import com.mycompany.hospitalsystem.backend.queue.QueueStatus;
 import com.mycompany.hospitalsystem.backend.userManagement.User;
 import com.mycompany.hospitalsystem.backend.userManagement.UserFactory;
 
@@ -33,6 +44,8 @@ public class HospitalFacade {
   private final AppointmentService appointmentService;
   private final ConsultationService consultationService;
   private final BillingService billingService;
+  private final QueueManager queueManager;
+  private PharmacyService pharmacyService;
 
   private ArrayList<User> users;
   private ArrayList<Patient> patients;
@@ -44,7 +57,7 @@ public class HospitalFacade {
                         AppointmentService appointmentService){
 
     this(userRepository, patientRepository, departmentRepository, appointmentService,
-            new BillingService());
+            new BillingService(), null);
   }
 
   public HospitalFacade(Repository<ArrayList<User>> userRepository,
@@ -52,6 +65,16 @@ public class HospitalFacade {
                         Repository<ArrayList<Department>> departmentRepository,
                         AppointmentService appointmentService,
                         BillingService billingService) {
+    this(userRepository, patientRepository, departmentRepository, appointmentService,
+            billingService, null);
+  }
+
+  public HospitalFacade(Repository<ArrayList<User>> userRepository,
+                        Repository<ArrayList<Patient>> patientRepository,
+                        Repository<ArrayList<Department>> departmentRepository,
+                        AppointmentService appointmentService,
+                        BillingService billingService,
+                        QueueManager queueManager) {
     if (userRepository == null || patientRepository == null
             || departmentRepository == null || appointmentService == null
             || billingService == null) {
@@ -65,6 +88,7 @@ public class HospitalFacade {
     this.departmentRepository = departmentRepository;
     this.appointmentService = appointmentService;
     this.billingService = billingService;
+    this.queueManager = queueManager;
 
     users = userRepository.getData();
     if (users == null) {
@@ -410,6 +434,10 @@ public class HospitalFacade {
     return appointmentService.getAppointmentsForDoctor(doctorId);
   }
 
+  public List<Appointment> getAppointments() {
+    return appointmentService.getAppointments();
+  }
+
   public synchronized List<User> getUsers() {
     return new ArrayList<>(users);
   }
@@ -517,15 +545,41 @@ public class HospitalFacade {
   }
 
   public void checkInAppointment(Appointment appointment) {
-    appointmentService.checkIn(appointment);
+    if (queueManager == null) {
+      appointmentService.checkIn(appointment);
+      return;
+    }
+    queueManager.checkIn(appointment, Priority.NORMAL);
+  }
+
+  public QueueEntry checkInAppointment(Appointment appointment, Priority priority) {
+    if (queueManager == null) {
+      throw new IllegalStateException("Queue management is not configured");
+    }
+    return queueManager.checkIn(appointment, priority);
   }
 
   public void startAppointment(Appointment appointment) {
+    if (queueManager != null) {
+      QueueEntry entry = queueManager.getEntryForAppointment(
+              appointment == null ? null : appointment.getAppointmentId());
+      if (entry == null || entry.getStatus() != QueueStatus.CALLED) {
+        throw new IllegalStateException("The doctor must call this patient before starting");
+      }
+    }
     appointmentService.start(appointment);
   }
 
   public void completeAppointment(Appointment appointment) {
+    QueueEntry entry = queueManager == null || appointment == null ? null
+            : queueManager.getEntryForAppointment(appointment.getAppointmentId());
+    if (entry != null && entry.getStatus() != QueueStatus.CALLED) {
+      throw new IllegalStateException("Only a called patient can complete the appointment");
+    }
     appointmentService.complete(appointment);
+    if (queueManager != null && entry != null) {
+      queueManager.markServed(appointment);
+    }
   }
 
   public void markAppointmentNoShow(Appointment appointment) {
@@ -540,8 +594,69 @@ public class HospitalFacade {
     return appointmentService.getAppointmentsForPatient(patientId);
   }
 
+  public Appointment getAppointmentById(String appointmentId) {
+    return appointmentService.getAppointmentById(appointmentId);
+  }
+
+  public List<QueueEntry> getQueueEntries() {
+    return requireQueueManager().getEntries();
+  }
+
+  public QueueEntry getQueueEntryForAppointment(String appointmentId) {
+    return requireQueueManager().getEntryForAppointment(appointmentId);
+  }
+
+  public QueueEntry callNextPatient(Doctor doctor) {
+    return requireQueueManager().callNext(doctor);
+  }
+
+  public void markQueueNoResponse(Appointment appointment) {
+    requireQueueManager().markNoResponse(appointment);
+  }
+
+  public void addQueueObserver(QueueObserver observer) {
+    requireQueueManager().addObserver(observer);
+  }
+
+  public QueuePolicy getQueuePolicy() {
+    return requireQueueManager().getPolicy();
+  }
+
+  public void changeQueuePolicy(QueuePolicy policy) {
+    requireQueueManager().changePolicy(policy);
+  }
+
+  private QueueManager requireQueueManager() {
+    if (queueManager == null) {
+      throw new IllegalStateException("Queue management is not configured");
+    }
+    return queueManager;
+  }
+
   public List<Invoice> getPatientInvoices(String patientId) {
     return billingService.getInvoicesForPatient(patientId);
+  }
+
+  public synchronized List<Invoice> getInvoices() {
+    return billingService.getInvoices();
+  }
+
+  public synchronized Invoice createInvoice(Consultation consultation,
+          Prescription prescription, List<InvoiceItem> additionalItems,
+          double discountPercent) {
+    return billingService.createInvoice(consultation, prescription, additionalItems,
+            discountPercent);
+  }
+
+  public synchronized void recordPayment(Invoice invoice, double amount, Method method) {
+    billingService.recordPayment(invoice, amount, method);
+  }
+
+  public synchronized PharmacyService getPharmacyService() {
+    if (pharmacyService == null) {
+      pharmacyService = new PharmacyService();
+    }
+    return pharmacyService;
   }
 
   public synchronized Consultation startConsultation(String patientId, String doctorId,
@@ -559,8 +674,30 @@ public class HospitalFacade {
     return consultationService.createConsultation(patient, doctor, symptoms, vitalSigns);
   }
 
+  public synchronized Consultation startConsultationForAppointment(String appointmentId,
+          String symptoms, VitalSigns vitalSigns) {
+    Appointment appointment = appointmentService.getAppointmentById(appointmentId);
+    if (appointment == null) {
+      throw new IllegalArgumentException("Appointment doesn't exist");
+    }
+    if (!(appointment.getState() instanceof InProgressState)) {
+      throw new IllegalStateException("Start the appointment before creating a consultation");
+    }
+    return startConsultation(appointment.getPatient().getPatientId(),
+            appointment.getDoctor().getId(), symptoms, vitalSigns);
+  }
+
   public synchronized List<Consultation> getPatientConsultations(String patientId) {
     return consultationService.getPatientConsultations(patientId);
+  }
+
+  public synchronized List<Consultation> getConsultations() {
+    ArrayList<Consultation> consultations = new ArrayList<>();
+    for (Patient patient : patients) {
+      consultations.addAll(
+              consultationService.getPatientConsultations(patient.getPatientId()));
+    }
+    return consultations;
   }
 
   public synchronized void saveConsultation(Consultation consultation) {

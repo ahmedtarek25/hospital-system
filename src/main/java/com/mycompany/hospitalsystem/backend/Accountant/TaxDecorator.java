@@ -4,7 +4,7 @@ public class TaxDecorator implements Priced {
     private double taxPercent;
 
     public TaxDecorator(Priced priced, double taxPercent) {
-        if (priced == null || taxPercent < 0) {
+        if (priced == null || !Double.isFinite(taxPercent) || taxPercent < 0) {
             throw new IllegalArgumentException("Invalid tax");
         }
         this.priced = priced;

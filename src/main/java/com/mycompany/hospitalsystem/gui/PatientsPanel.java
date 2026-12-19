@@ -128,6 +128,7 @@ public final class PatientsPanel extends JPanel {
     private JScrollPane createPatientTable() {
         patientsTable.setRowHeight(30);
         patientsTable.setFillsViewportHeight(true);
+        patientsTable.setAutoCreateRowSorter(true);
         patientsTable.getTableHeader().setReorderingAllowed(false);
         patientsTable.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         patientsTable.getSelectionModel().addListSelectionListener(event -> updateActionState());
@@ -179,7 +180,8 @@ public final class PatientsPanel extends JPanel {
         if (selectedRow < 0) {
             return null;
         }
-        String patientId = tableModel.getValueAt(selectedRow, 0).toString();
+        int modelRow = patientsTable.convertRowIndexToModel(selectedRow);
+        String patientId = tableModel.getValueAt(modelRow, 0).toString();
         return hospitalFacade.findPatientById(patientId);
     }
 
