@@ -10,6 +10,11 @@ A Java Swing hospital management application for managing patient and staff reco
 
 ## Run the application
 
+### Run the packaged Windows app
+
+Open the `release-v1/installer/JAM Hospital Management/` folder and double-click `JAM Hospital Management.exe`. The installer folder includes the Java runtime, so Java does not need to be installed separately. Keep the `app/` and `runtime/` folders alongside the `.exe`; moving the executable by itself will prevent it from launching.
+
+### Run from NetBeans
 
 In NetBeans, open the repository as a Maven project and run `com.mycompany.hospitalsystem.HospitalSystem`.
 
@@ -46,13 +51,13 @@ Medical test requests are not supported by the current application.
 
 ## Data storage
 
-The application stores data in directories relative to its working directory:
+The application stores its data in `%APPDATA%\JAM Hospital Management` on Windows:
 
 - `hospital-data/` — users, patients, departments, appointments, and queue entries.
 - `pharmacy-data/` — medications and prescriptions.
 - `billing-data/` — invoices and payments.
 
-These directories are created and populated as the application runs. They are excluded from Git. Back up these directories to preserve application data; do not remove them unless you intend to reset the corresponding records.
+These directories are created as the application runs, so data is kept outside the installation folder when the app is packaged as an executable. On first launch, existing files in the corresponding working-directory folders are copied into AppData when no AppData copy exists; existing AppData files are never overwritten. Back up `%APPDATA%\JAM Hospital Management` to preserve application data; do not remove it unless you intend to reset the corresponding records.
 
 ## Build and tests
 

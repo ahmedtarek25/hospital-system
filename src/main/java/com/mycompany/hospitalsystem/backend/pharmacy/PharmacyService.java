@@ -1,11 +1,11 @@
 package com.mycompany.hospitalsystem.backend.pharmacy;
-import java.io.File;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.mycompany.hospitalsystem.AppDataPaths;
 import com.mycompany.hospitalsystem.backend.fileManagement.Repository;
 import com.mycompany.hospitalsystem.backend.fileManagement.RepositoryException;
 
@@ -17,12 +17,7 @@ public class PharmacyService {
     private Repository<SaveData> repository;
 
     public PharmacyService() {
-        File file = new File(FILE_NAME);
-        File folder = file.getParentFile();
-        if (folder != null && !folder.exists() && !folder.mkdirs()) {
-            throw new IllegalStateException("Could not create pharmacy data directory");
-        }
-        this.repository = new PharmacyRepository(FILE_NAME);
+        this.repository = new PharmacyRepository(AppDataPaths.getDataFile(FILE_NAME).toString());
         initialize();
     }
 

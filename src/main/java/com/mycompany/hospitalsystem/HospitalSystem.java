@@ -17,7 +17,8 @@ import com.mycompany.hospitalsystem.gui.LoginFrame;
 public class HospitalSystem {
 
     public static void main(String[] args) {
-        HospitalFacade hospitalFacade = HospitalBootstrap.initialize(Path.of("hospital-data"));
+        Path dataDirectory = AppDataPaths.getDataDirectory().resolve("hospital-data");
+        HospitalFacade hospitalFacade = HospitalBootstrap.initialize(dataDirectory);
         SwingUtilities.invokeLater(() -> new LoginFrame(hospitalFacade).setVisible(true));
     }
 }

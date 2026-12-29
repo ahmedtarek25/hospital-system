@@ -1,9 +1,9 @@
 package com.mycompany.hospitalsystem.backend.queue;
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.mycompany.hospitalsystem.AppDataPaths;
 import com.mycompany.hospitalsystem.backend.appointment.Appointment;
 import com.mycompany.hospitalsystem.backend.appointment.AppointmentService;
 import com.mycompany.hospitalsystem.backend.doctor.Doctor;
@@ -22,12 +22,7 @@ public class QueueManager {
         if (policy == null) {
             throw new IllegalArgumentException("Queue policy cannot be null");
         }
-        File file = new File(FILE_NAME);
-        File folder = file.getParentFile();
-        if (folder != null && !folder.exists() && !folder.mkdirs()) {
-            throw new RuntimeException("Could not create queue data directory");
-        }
-        this.repository = new Repository<>(FILE_NAME);
+        this.repository = new Repository<>(AppDataPaths.getDataFile(FILE_NAME).toString());
         initialize(policy);
     }
 

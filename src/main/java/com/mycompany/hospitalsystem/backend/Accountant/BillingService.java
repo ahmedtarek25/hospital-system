@@ -1,9 +1,9 @@
 package com.mycompany.hospitalsystem.backend.Accountant;
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.mycompany.hospitalsystem.AppDataPaths;
 import com.mycompany.hospitalsystem.backend.consultation.Consultation;
 import com.mycompany.hospitalsystem.backend.fileManagement.Repository;
 import com.mycompany.hospitalsystem.backend.pharmacy.Prescription;
@@ -31,12 +31,7 @@ public class BillingService {
     }
 
     private static Repository<ArrayList<Invoice>> createRepository() {
-        File file = new File(FILE_NAME);
-        File folder = file.getParentFile();
-        if (folder != null && !folder.exists() && !folder.mkdirs()) {
-            throw new RuntimeException("Could not create billing data directory");
-        }
-        return new Repository<>(FILE_NAME);
+        return new Repository<>(AppDataPaths.getDataFile(FILE_NAME).toString());
     }
 
     private static int findNextInvoiceNumber(List<Invoice> invoices) {
