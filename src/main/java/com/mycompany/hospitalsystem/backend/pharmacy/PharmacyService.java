@@ -22,7 +22,7 @@ public class PharmacyService {
         if (folder != null && !folder.exists() && !folder.mkdirs()) {
             throw new IllegalStateException("Could not create pharmacy data directory");
         }
-        this.repository = new Repository<>(FILE_NAME);
+        this.repository = new PharmacyRepository(FILE_NAME);
         initialize();
     }
 
@@ -43,50 +43,8 @@ public class PharmacyService {
             SaveData saved = (SaveData) savedData;
             medications.putAll(saved.medications);
             prescriptions.putAll(saved.prescriptions);
-        } else if (savedData instanceof com.mycompany.hospitalsystem.pharmacy.PharmacyService.SaveData) {
-            migrateLegacyData((com.mycompany.hospitalsystem.pharmacy.PharmacyService.SaveData)
-                    savedData);
-            save();
         } else if (savedData != null) {
             throw new RepositoryException("Unsupported pharmacy data format", null);
-        }
-    }
-
-    private void migrateLegacyData(
-            com.mycompany.hospitalsystem.pharmacy.PharmacyService.SaveData saved) {
-        for (Map.Entry<String, com.mycompany.hospitalsystem.pharmacy.Medication> entry
-                : saved.getMedications().entrySet()) {
-            com.mycompany.hospitalsystem.pharmacy.Medication oldMedication = entry.getValue();
-            medications.put(entry.getKey(), new Medication(oldMedication.getId(),
-                    oldMedication.getName(), oldMedication.getStock(),
-                    oldMedication.getReorderLevel(), oldMedication.getUnitPrice()));
-        }
-
-        for (com.mycompany.hospitalsystem.pharmacy.Prescription oldPrescription
-                : saved.getPrescriptions().values()) {
-            Prescription prescription = new Prescription(oldPrescription.getId(),
-                    oldPrescription.getPatientId(), oldPrescription.getDoctorId());
-            for (com.mycompany.hospitalsystem.pharmacy.PrescriptionItem oldItem
-                    : oldPrescription.getItems()) {
-                com.mycompany.hospitalsystem.pharmacy.Medication oldMedication =
-                        oldItem.getMedication();
-                Medication medication = medications.get(oldMedication.getId());
-                if (medication == null) {
-                    throw new RepositoryException("Prescription refers to missing medication "
-                            + oldMedication.getId(), null);
-                }
-                PrescriptionItem item = new PrescriptionItem(medication, oldItem.getDosage(),
-                        oldItem.getFrequency(), oldItem.getDurationDays(),
-                        oldItem.getInstructions(), oldItem.getQuantity());
-                item.restoreDispensedQuantity(oldItem.getDispensedQuantity());
-                prescription.addItem(item);
-            }
-            prescription.updateStatus();
-            if (oldPrescription.getStatus() != null) {
-                prescription.restoreStatus(PrescriptionStatus.valueOf(
-                        oldPrescription.getStatus().name()));
-            }
-            prescriptions.put(prescription.getId(), prescription);
         }
     }
 

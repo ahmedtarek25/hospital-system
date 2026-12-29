@@ -4,6 +4,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 
@@ -18,8 +19,7 @@ public class Repository<T> {
     }
 
     private T loadData() {
-         try (ObjectInputStream in =
-                new ObjectInputStream(new FileInputStream(filePath))) {
+         try (ObjectInputStream in = createObjectInputStream(new FileInputStream(filePath))) {
 
             return (T) in.readObject();
 
@@ -29,6 +29,11 @@ public class Repository<T> {
         } catch (IOException | ClassNotFoundException e) {
             throw new RepositoryException("Failed to load data from file: " + filePath, e);
         }
+    }
+
+    protected ObjectInputStream createObjectInputStream(InputStream inputStream)
+            throws IOException {
+        return new ObjectInputStream(inputStream);
     }
 
     public T getData() {
